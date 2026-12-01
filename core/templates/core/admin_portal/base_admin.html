@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Bookiffy Admin Portal{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hanalei+Fill&family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { background-color: #f8fafc; color: #111827; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 20px; }
+        .admin-shell { max-width: 1280px; margin: 0 auto; }
+
+        .header-bar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb;
+        }
+        .logo-badge {
+            font-family: 'Hanalei Fill', cursive; background: #00bcd4; color: #fff;
+            padding: 6px 13px; border-radius: 7px; font-size: 17px; letter-spacing: 1px; text-decoration: none;
+        }
+        .badge-super { background: #e0f7fa; color: #006064; border: 1px solid #80deea; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+        .badge-staff { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+        .btn-logout {
+            background: #fff; color: #dc2626; border: 1px solid #fca5a5; text-decoration: none;
+            font-size: 12px; padding: 7px 14px; border-radius: 20px; font-weight: 700;
+        }
+        .btn-logout:hover { background: #dc2626; color: #fff; }
+
+        .admin-nav {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;
+            background: #fff; padding: 8px; border-radius: 10px; border: 1px solid #e5e7eb;
+        }
+        .admin-nav a {
+            text-decoration: none; color: #374151; font-size: 13px; font-weight: 600;
+            padding: 7px 13px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .admin-nav a:hover { background: #f0fdfa; color: #00838f; }
+        .admin-nav a.active { background: #00bcd4; color: #fff; }
+        .nav-pill-count {
+            background: #ef4444; color: #fff; font-size: 10.5px; font-weight: 800;
+            padding: 1px 6px; border-radius: 10px;
+        }
+        .admin-nav a.active .nav-pill-count { background: #0f172a; }
+
+        .admin-card {
+            background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 20px;
+            border: 1px solid #e5e7eb; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .card-title { margin: 0 0 14px 0; color: #00838f; font-size: 14px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .stat-card { background: #fff; border-radius: 10px; padding: 14px 16px; border: 1px solid #e5e7eb; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+        .stat-title { font-size: 11px; color: #6b7280; text-transform: uppercase; margin-bottom: 6px; font-weight: 700; }
+        .stat-value { font-size: 22px; font-weight: 800; color: #00838f; }
+        .stat-sub { font-size: 11.5px; color: #6b7280; margin-top: 4px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        th { color: #00838f; font-size: 11.5px; text-transform: uppercase; background: #f8fafc; font-weight: 700; }
+
+        .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; font-weight: 500; }
+        .alert-success { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+        .alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+        .alert-info { background: #ecfeff; border: 1px solid #a5f3fc; color: #0e7490; }
+
+        .pill {
+            background: #fff; border: 1px solid #d1d5db; color: #374151;
+            padding: 6px 13px; border-radius: 20px; font-size: 12px; text-decoration: none; font-weight: 600;
+        }
+        .pill.active { background: #00bcd4; color: #fff; border-color: #00bcd4; }
+
+        .btn-cyan {
+            background: #00bcd4; color: #fff; border: none; padding: 8px 14px; border-radius: 7px;
+            font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block;
+        }
+        .btn-cyan:hover { background: #00acc1; }
+        .btn-export {
+            background: #fff; border: 1.5px solid #00bcd4; color: #00838f; padding: 7px 14px;
+            border-radius: 7px; font-size: 12.5px; font-weight: 700; text-decoration: none; display: inline-block;
+        }
+        .btn-export:hover { background: #00bcd4; color: #fff; }
+        .btn-mini {
+            background: #e0f7fa; color: #006064; border: 1px solid #00bcd4; padding: 4px 8px;
+            border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer;
+        }
+        .btn-mini:hover { background: #00bcd4; color: #fff; }
+        .btn-approve { background: #16a34a; color: #fff; border: none; padding: 5px 9px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .btn-warn { background: #f59e0b; color: #fff; border: none; padding: 5px 9px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .btn-danger { background: #dc2626; color: #fff; border: none; padding: 5px 9px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .btn-info { background: #0284c7; color: #fff; border: none; padding: 5px 9px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+        .mini-input {
+            font-size: 12px; padding: 5px 7px; border: 1px solid #cbd5e1;
+            border-radius: 5px; background: #fff; color: #111827;
+        }
+        .status-badge {
+            display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 12px;
+        }
+        .st-Confirmed { background: #dbeafe; color: #1e40af; }
+        .st-Completed { background: #dcfce7; color: #166534; }
+        .st-Pending { background: #fef3c7; color: #92400e; }
+        .st-CancelReq { background: #ffedd5; color: #c2410c; }
+        .st-Declined, .st-Cancelled { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+<div class="admin-shell">
+    <div class="header-bar">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <a href="{% url 'admin_dashboard' %}" class="logo-badge">BOOKIFFY</a>
+            <span style="font-size: 14px; color: #4b5563; font-weight: 700;">Admin Portal</span>
+            {% if is_superuser %}
+                <span class="badge-super">Superuser (Full Access)</span>
+            {% else %}
+                <span class="badge-staff">Staff (Operations)</span>
+            {% endif %}
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <a href="{% url 'home' %}" target="_blank" rel="noopener" style="color: #00838f; text-decoration: none; font-size: 12.5px; font-weight: 700;">← Customer App ↗</a>
+            <a href="{% url 'admin_logout' %}" class="btn-logout">Logout ({{ admin_user.username|default:request.user.username }})</a>
+        </div>
+    </div>
+
+    <nav class="admin-nav">
+        <a href="{% url 'admin_dashboard' %}" class="{% if active_tab == 'overview' %}active{% endif %}">📊 Overview</a>
+        <a href="{% url 'admin_bookings' %}" class="{% if active_tab == 'bookings' %}active{% endif %}">
+            📅 Bookings
+            {% if pending_count or cancel_req_count %}
+                <span class="nav-pill-count">{{ pending_count|add:cancel_req_count }}</span>
+            {% endif %}
+        </a>
+        <a href="{% url 'admin_services' %}" class="{% if active_tab == 'services' %}active{% endif %}">🛍️ Services &amp; Categories</a>
+        <a href="{% url 'admin_support' %}" class="{% if active_tab == 'support' %}active{% endif %}">
+            💬 Support Inbox
+            {% if open_tickets_count %}<span class="nav-pill-count">{{ open_tickets_count }}</span>{% endif %}
+        </a>
+        <a href="{% url 'admin_reviews' %}" class="{% if active_tab == 'reviews' %}active{% endif %}">⭐ Reviews</a>
+        <a href="{% url 'rental_tracker' %}" class="{% if active_tab == 'tracker' %}active{% endif %}">🗺️ Rental Tracker</a>
+        {% if is_superuser %}
+            <a href="{% url 'admin_staff' %}" class="{% if active_tab == 'staff' %}active{% endif %}">👥 Staff &amp; Users</a>
+        {% endif %}
+    </nav>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if 'error' in message.tags %}alert-error{% elif 'success' in message.tags %}alert-success{% else %}alert-info{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% block admin_content %}{% endblock %}
+</div>
+{% block admin_js %}{% endblock %}
+</body>
+</html>

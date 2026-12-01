@@ -1,0 +1,142 @@
+{% extends 'core/admin_portal/base_admin.html' %}
+{% load static %}
+
+{% block title %}Services & Categories - Bookiffy Admin{% endblock %}
+
+{% block admin_content %}
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px;">
+    <!-- Add / Edit Service Form -->
+    <div class="admin-card" style="margin-bottom: 0;">
+        <h4 class="card-title" id="svcFormHeading">Add New Service</h4>
+        <form method="POST" action="{% url 'admin_save_service' %}" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            {% csrf_token %}
+            <input type="hidden" name="service_id" id="svc_id">
+            <input type="text" name="title" id="svc_title" placeholder="Service Title" required class="mini-input">
+            <select name="category_id" id="svc_cat" required class="mini-input">
+                {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select>
+            <select name="service_type" id="svc_type" required class="mini-input">
+                {% for val, lbl in service_type_choices %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+            </select>
+            <select name="image_url" id="svc_img" class="mini-input">
+                {% for img in available_images %}<option value="{{ img }}">{{ img }}</option>{% endfor %}
+            </select>
+            <input type="number" step="0.01" min="0" name="price" id="svc_price" placeholder="Price (₱)" required class="mini-input">
+            <input type="number" step="0.01" min="0" name="driver_fee_per_hour" id="svc_dfee" placeholder="Driver Fee/hr (vehicles)" value="0" class="mini-input">
+            <input type="number" min="1" name="max_capacity" id="svc_cap" placeholder="Max Capacity" value="5" required class="mini-input">
+            <input type="number" min="15" name="duration_minutes" id="svc_dur" placeholder="Duration (mins)" value="60" required class="mini-input">
+            <textarea name="description" id="svc_desc" rows="2" placeholder="Service description..." class="mini-input" style="grid-column: span 2;"></textarea>
+            <div style="grid-column: span 2; display: flex; gap: 8px;">
+                <button type="submit" class="btn-cyan">Save Service</button>
+                <button type="button" onclick="resetServiceForm()" class="btn-export">Reset Form</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Add Category -->
+    <div class="admin-card" style="margin-bottom: 0;">
+        <h4 class="card-title">Categories ({{ categories|length }})</h4>
+        <form method="POST" action="{% url 'admin_save_category' %}" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
+            {% csrf_token %}
+            <input type="text" name="name" placeholder="Category Name" required class="mini-input">
+            <input type="text" name="description" placeholder="Short description" class="mini-input">
+            <button type="submit" class="btn-cyan">Save Category</button>
+        </form>
+        {% for c in categories %}
+            <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 6px 0; border-bottom: 1px solid #f1f5f9;">
+                <strong>{{ c.name }}</strong>
+                <span style="color: #6b7280;">{{ c.service_count }} services</span>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Services Table -->
+<div class="admin-card">
+    <h4 class="card-title">All Services ({{ services|length }})</h4>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Title &amp; Category</th>
+                    <th>Type</th>
+                    <th>Price</th>
+                    <th>Capacity / Duration</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in services %}
+                <tr>
+                    <td><img src="{% static s.image_url %}" alt="{{ s.title }}" style="width: 54px; height: 42px; object-fit: cover; border-radius: 6px;"></td>
+                    <td>
+                        <strong>{{ s.title }}</strong>
+                        <div style="font-size: 11px; color: #6b7280;">{{ s.category.name }}</div>
+                    </td>
+                    <td>{{ s.get_service_type_display }}</td>
+                    <td>
+                        <strong style="color: #00838f;">₱{{ s.price|floatformat:2 }}</strong> / {{ s.billing_unit_label }}
+                        {% if s.driver_fee_per_hour > 0 %}<div style="font-size: 11px; color: #6b7280;">+₱{{ s.driver_fee_per_hour|floatformat:0 }}/hr driver</div>{% endif %}
+                    </td>
+                    <td>{{ s.max_capacity }} slot(s) · {{ s.duration_minutes }} min</td>
+                    <td>
+                        <span class="status-badge {% if s.is_active %}st-Completed{% else %}st-Declined{% endif %}">
+                            {% if s.is_active %}Active{% else %}Paused{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                            <button type="button" class="btn-mini"
+                                    onclick="editSvc('{{ s.id }}','{{ s.title|escapejs }}','{{ s.category_id }}','{{ s.service_type }}','{{ s.image_url|escapejs }}','{{ s.price }}','{{ s.driver_fee_per_hour }}','{{ s.max_capacity }}','{{ s.duration_minutes }}','{{ s.description|escapejs }}')">
+                                Edit
+                            </button>
+                            <form method="POST" action="{% url 'admin_toggle_service' s.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-warn">{% if s.is_active %}Pause{% else %}Activate{% endif %}</button>
+                            </form>
+                            {% if is_superuser %}
+                            <form method="POST" action="{% url 'admin_delete_service' s.id %}" onsubmit="return confirm('Delete {{ s.title|escapejs }}?')">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-danger">Delete</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block admin_js %}
+<script>
+    function editSvc(id, title, cat, stype, img, price, dfee, cap, dur, desc) {
+        document.getElementById('svcFormHeading').textContent = 'Editing Service: ' + title;
+        document.getElementById('svc_id').value = id;
+        document.getElementById('svc_title').value = title;
+        document.getElementById('svc_cat').value = cat;
+        document.getElementById('svc_type').value = stype;
+        document.getElementById('svc_img').value = img;
+        document.getElementById('svc_price').value = price;
+        document.getElementById('svc_dfee').value = dfee;
+        document.getElementById('svc_cap').value = cap;
+        document.getElementById('svc_dur').value = dur;
+        document.getElementById('svc_desc').value = desc;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function resetServiceForm() {
+        document.getElementById('svcFormHeading').textContent = 'Add New Service';
+        document.getElementById('svc_id').value = '';
+        document.getElementById('svc_title').value = '';
+        document.getElementById('svc_price').value = '';
+        document.getElementById('svc_dfee').value = '0';
+        document.getElementById('svc_cap').value = '5';
+        document.getElementById('svc_dur').value = '60';
+        document.getElementById('svc_desc').value = '';
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends 'core/base.html' %}
+
+{% block title %}My Bookings - Bookiffy{% endblock %}
+
+{% block content %}
+<div>
+    <!-- PUBLIC VERIFIED REVIEWS CAROUSEL (NO PRIVATE BOOKING DATA) -->
+    <div style="margin-bottom: 22px;">
+        <h4 style="margin-bottom: 10px; color: #00838f; text-transform: uppercase; font-size: 13px; letter-spacing: 0.4px;">Verified Customer Feedback</h4>
+        <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px;">
+            {% for review in reviews %}
+                <div style="min-width: 245px; max-width: 245px; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                        <strong style="font-size: 13px; color: #111827;">{{ review.user_name }}</strong>
+                        <span style="color: #d97706; font-size: 12px; font-weight: 700;">{{ review.rating }} ★</span>
+                    </div>
+                    <p style="font-size: 11px; color: #00838f; margin-bottom: 6px; font-weight: 700;">{{ review.service_item.title }}</p>
+                    <p style="font-size: 12px; color: #4b5563; font-style: italic; line-height: 1.4;">
+                        "{{ review.feedback|default:'Great service, highly recommended!' }}"
+                    </p>
+                </div>
+            {% empty %}
+                <p style="font-size: 12px; color: #6b7280;">No customer reviews yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- PRIVATE MY BOOKINGS HEADER -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <div>
+            <h4 style="color: #111827; font-size: 16px;">My Private Bookings</h4>
+            <p style="font-size: 11.5px; color: #6b7280;">Only you can see, view tickets for, or cancel your reservations.</p>
+        </div>
+    </div>
+
+    {% if not request.user.is_authenticated %}
+        <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 12px; margin-bottom: 16px; font-size: 12px; color: #0f766e;">
+            <strong style="display: block; margin-bottom: 4px;">🔒 Your bookings are kept private</strong>
+            Sign in to view all bookings saved to your account, or verify a guest booking using your Booking ID + Access PIN.
+            <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <a href="{% url 'customer_login' %}" class="btn-primary-custom" style="padding: 8px 10px; font-size: 12px; flex: 1;">Sign In</a>
+                <a href="{% url 'lookup_booking' %}" class="btn-outline-custom" style="padding: 8px 10px; font-size: 12px; flex: 1;">Lookup Booking</a>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if bookings %}
+        <div style="margin-bottom: 14px;">
+            <input type="text" id="searchInput" oninput="searchMyBookings()" placeholder="Filter my bookings by service or ID..."
+                   style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+        </div>
+    {% endif %}
+
+    <div id="bookingList">
+        {% for b in bookings %}
+        <div class="booking-card" data-search="{{ b.booking_id|lower }} {{ b.service_item.title|lower }} {{ b.status|lower }}"
+             style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <strong style="font-size: 13px; color: #00838f;">{{ b.booking_id }}</strong>
+                <span style="font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 12px;
+                    {% if b.status == 'Completed' %}background: #dcfce7; color: #166534;
+                    {% elif b.status == 'Confirmed' %}background: #dbeafe; color: #1e40af;
+                    {% elif b.status == 'Declined' or b.status == 'Cancelled' %}background: #fee2e2; color: #991b1b;
+                    {% else %}background: #fef3c7; color: #92400e;{% endif %}">
+                    {{ b.status }}
+                </span>
+            </div>
+
+            <h5 style="margin: 0 0 4px 0; font-size: 15px; color: #111827;">{{ b.service_item.title }}</h5>
+            <p style="font-size: 12px; color: #4b5563; margin-bottom: 3px;">
+                Schedule: <strong>{{ b.booking_date }}</strong> at <strong>{{ b.booking_time|time:"g:i A" }}</strong>
+                {% if b.is_extended %}<span style="color: #00838f; font-weight: 700;">(+{{ b.extension_hours }} Hr Extended)</span>{% endif %}
+            </p>
+            {% if b.return_date %}
+                <p style="font-size: 12px; color: #4b5563; margin-bottom: 3px;">
+                    Return: {{ b.return_date }} at {{ b.return_time|time:"g:i A" }} {% if b.driver_option %}({{ b.driver_option }}){% endif %}
+                </p>
+            {% endif %}
+            <p style="font-size: 11.5px; color: #6b7280; margin-bottom: 8px;">
+                Payment: {{ b.payment_method }} · <strong>{{ b.payment_status }}</strong> · PIN: <code>{{ b.access_pin }}</code>
+            </p>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 8px;">
+                <a href="{% url 'ticket' b.booking_id %}" style="color: #00838f; font-size: 12.5px; font-weight: 700; text-decoration: none;">View QR Ticket →</a>
+                <span style="font-size: 13.5px; font-weight: 800; color: #111827;">₱{{ b.total_price|floatformat:2 }}</span>
+            </div>
+
+            {% if b.status == 'Pending' or b.status == 'Confirmed' %}
+                <div style="margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 10px;">
+                    <button type="button" onclick="toggleCancelBox('{{ b.booking_id }}')"
+                            style="background: #fff5f5; color: #dc2626; border: 1px solid #fca5a5; padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; width: 100%;">
+                        Request Cancellation / Refund
+                    </button>
+
+                    <form id="cancelBox-{{ b.booking_id }}" action="{% url 'request_cancellation' b.booking_id %}" method="POST"
+                          onsubmit="return confirm('Submit cancellation request for {{ b.booking_id }}?')"
+                          style="display: none; margin-top: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;">
+                        {% csrf_token %}
+                        <label style="display: block; font-size: 11.5px; color: #374151; font-weight: 600; margin-bottom: 4px;">Reason for cancellation:</label>
+                        <select name="cancel_reason" required style="width: 100%; padding: 7px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; margin-bottom: 8px; background: #fff;">
+                            <option value="" disabled selected>Select reason...</option>
+                            <option value="Change of schedule">Change of schedule</option>
+                            <option value="Wrong booking details">Wrong booking details</option>
+                            <option value="Emergency / Personal reason">Emergency / Personal reason</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <button type="submit" style="background: #dc2626; color: #fff; border: none; padding: 8px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; width: 100%;">
+                            Confirm Cancellation Request
+                        </button>
+                    </form>
+                </div>
+            {% elif b.status == 'Cancellation Requested' %}
+                <div style="margin-top: 8px; background: #fffbeb; border-left: 3px solid #f59e0b; padding: 6px 8px; font-size: 11.5px; color: #92400e;">
+                    Cancellation requested ({{ b.cancellation_reason }}). Waiting for admin approval.
+                </div>
+            {% elif b.status == 'Declined' and b.decline_reason %}
+                <div style="margin-top: 8px; background: #fef2f2; border-left: 3px solid #dc2626; padding: 6px 8px; font-size: 11.5px; color: #991b1b;">
+                    <strong>Decline Reason:</strong> {{ b.decline_reason }}
+                </div>
+            {% endif %}
+
+            {% if b.status == 'Completed' and not b.rating %}
+                <div style="margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 8px;">
+                    <form method="POST" action="{% url 'rate_booking' b.booking_id %}">
+                        {% csrf_token %}
+                        <div style="display: flex; gap: 6px;">
+                            <select name="rating" required style="padding: 5px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 11.5px; background: #fff;">
+                                <option value="" disabled selected>Rate ★</option>
+                                <option value="5">5 - Excellent</option>
+                                <option value="4">4 - Good</option>
+                                <option value="3">3 - Okay</option>
+                                <option value="2">2 - Poor</option>
+                                <option value="1">1 - Terrible</option>
+                            </select>
+                            <input type="text" name="feedback" placeholder="Share your experience..." style="flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 11.5px;">
+                            <button type="submit" style="background: #00bcd4; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; font-size: 11.5px; font-weight: 700; cursor: pointer;">Submit</button>
+                        </div>
+                    </form>
+                </div>
+            {% elif b.rating %}
+                <div style="margin-top: 8px; font-size: 11.5px; color: #d97706; font-weight: 700;">
+                    Your Rating: {{ b.rating }} ★ <span style="color: #6b7280; font-weight: normal; font-style: italic;">"{{ b.feedback }}"</span>
+                </div>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 26px 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px;">
+            <p style="color: #6b7280; font-size: 13px; margin-bottom: 12px;">You have no bookings in this account or session yet.</p>
+            <a href="{% url 'home' %}" class="btn-primary-custom" style="max-width: 200px; margin: 0 auto;">Browse Services</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function searchMyBookings() {
+        const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+        document.querySelectorAll('.booking-card').forEach(card => {
+            const hay = card.getAttribute('data-search') || '';
+            card.style.display = hay.includes(q) ? '' : 'none';
+        });
+    }
+    function toggleCancelBox(id) {
+        const box = document.getElementById('cancelBox-' + id);
+        if (box) box.style.display = (box.style.display === 'none' || box.style.display === '') ? 'block' : 'none';
+    }
+</script>
+{% endblock %}

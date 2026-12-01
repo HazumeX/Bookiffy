@@ -1,0 +1,51 @@
+{% extends 'core/admin_portal/base_admin.html' %}
+
+{% block title %}Reviews Moderation - Bookiffy Admin{% endblock %}
+
+{% block admin_content %}
+<div class="admin-card">
+    <h4 class="card-title">Customer Ratings &amp; Reviews ({{ reviews|length }})</h4>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Booking</th>
+                    <th>Customer</th>
+                    <th>Service</th>
+                    <th>Rating &amp; Feedback</th>
+                    <th>Public Visibility</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reviews %}
+                <tr>
+                    <td><strong>{{ r.booking_id }}</strong></td>
+                    <td>{{ r.user_name }}</td>
+                    <td>{{ r.service_item.title }}</td>
+                    <td>
+                        <strong style="color: #d97706;">{{ r.rating }} ★</strong>
+                        <div style="color: #4b5563; font-style: italic; margin-top: 2px;">"{{ r.feedback|default:'(No written comment)' }}"</div>
+                    </td>
+                    <td>
+                        <span class="status-badge {% if r.is_review_visible %}st-Completed{% else %}st-Declined{% endif %}">
+                            {% if r.is_review_visible %}Visible{% else %}Hidden{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <form method="POST" action="{% url 'admin_toggle_review' r.booking_id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="{% if r.is_review_visible %}btn-warn{% else %}btn-approve{% endif %}">
+                                {% if r.is_review_visible %}Hide from Public{% else %}Restore Public{% endif %}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align: center; color: #6b7280; padding: 24px;">No customer ratings submitted yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

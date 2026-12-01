@@ -1,0 +1,60 @@
+{% extends 'core/admin_portal/base_admin.html' %}
+
+{% block title %}Support Inbox - Bookiffy Admin{% endblock %}
+
+{% block admin_content %}
+<div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
+    <a href="{% url 'admin_support' %}" class="pill {% if not status_filter %}active{% endif %}">All Tickets</a>
+    {% for st in status_choices %}
+        <a href="?status={{ st }}" class="pill {% if status_filter == st %}active{% endif %}">{{ st }}</a>
+    {% endfor %}
+</div>
+
+<div class="admin-card">
+    <h4 class="card-title">Customer Support Tickets ({{ tickets|length }})</h4>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ref</th>
+                    <th>Customer &amp; Contact</th>
+                    <th>Topic &amp; Booking</th>
+                    <th>Message</th>
+                    <th>Status &amp; Staff Response</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tickets %}
+                <tr>
+                    <td><strong style="color: #00838f;">{{ t.ticket_ref }}</strong><div style="font-size: 11px; color: #6b7280;">{{ t.created_at|date:"M d, g:i A" }}</div></td>
+                    <td><strong>{{ t.sender_name }}</strong><div style="font-size: 11px; color: #4b5563;">{{ t.sender_contact }}</div></td>
+                    <td>
+                        <strong>{{ t.topic }}</strong>
+                        {% if t.booking %}
+                            <div style="font-size: 11px;"><a href="{% url 'admin_bookings' %}?q={{ t.booking.booking_id }}" style="color: #0284c7; text-decoration: none;">Booking: {{ t.booking.booking_id }} →</a></div>
+                        {% elif t.booking_id_input %}
+                            <div style="font-size: 11px; color: #6b7280;">Ref ID: {{ t.booking_id_input }}</div>
+                        {% endif %}
+                    </td>
+                    <td style="max-width: 280px;">{{ t.message }}</td>
+                    <td style="min-width: 260px;">
+                        <form method="POST" action="{% url 'admin_update_ticket' t.ticket_ref %}" style="display: flex; flex-direction: column; gap: 6px;">
+                            {% csrf_token %}
+                            <select name="status" class="mini-input">
+                                {% for st in status_choices %}
+                                    <option value="{{ st }}" {% if t.status == st %}selected{% endif %}>{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                            <textarea name="staff_response" rows="2" placeholder="Write staff reply or internal note..." class="mini-input">{{ t.staff_response }}</textarea>
+                            <button type="submit" class="btn-cyan" style="padding: 6px 10px; font-size: 11.5px;">Save Reply &amp; Status</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="text-align: center; color: #6b7280; padding: 24px;">No support tickets found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

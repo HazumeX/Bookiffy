@@ -1,0 +1,194 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ item.title }} - Bookiffy{% endblock %}
+
+{% block content %}
+<div>
+    {% if item.image_url %}
+        <img src="{% static item.image_url %}" alt="{{ item.title }}" style="width: 100%; height: 215px; object-fit: cover; border-radius: 10px; margin-bottom: 14px; display: block;">
+    {% else %}
+        <img src="{% static 'core/images/hot_stone.jpg' %}" alt="{{ item.title }}" style="width: 100%; height: 215px; object-fit: cover; border-radius: 10px; margin-bottom: 14px; display: block;">
+    {% endif %}
+
+    <span style="display: inline-block; font-size: 11px; font-weight: 700; color: #00838f; background: #e0f7fa; padding: 3px 9px; border-radius: 12px; margin-bottom: 6px;">
+        {{ item.category.name }}
+    </span>
+    <h2 style="font-size: 19px; font-weight: 700; margin-bottom: 4px; color: #111827;">{{ item.title }}</h2>
+    <p style="font-size: 12.5px; color: #4b5563; margin-bottom: 10px; line-height: 1.45;">{{ item.description }}</p>
+
+    <p style="font-size: 20px; font-weight: 800; color: #00838f; margin-bottom: 20px;">
+        ₱{{ item.price|floatformat:2 }}
+        <span style="font-size: 12px; color: #6b7280; font-weight: 500;">
+            {% if item.is_event_venue %}/ event (flat package){% else %}/ hr ({{ item.duration_minutes }} mins base){% endif %}
+        </span>
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div style="margin-bottom: 14px;">
+            <label for="full_name" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Full Name</label>
+            <input type="text" id="full_name" name="full_name" value="{{ form_data.full_name|default:'' }}" placeholder="Enter your full name" required
+                   style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px;">
+        </div>
+
+        <div style="margin-bottom: 14px;">
+            <label for="phone" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Phone Number</label>
+            <input type="text" id="phone" name="phone" value="{{ form_data.phone|default:'' }}" placeholder="09XXXXXXXXX" required
+                   style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px;">
+        </div>
+
+        {% if item.is_home_service %}
+        <div style="margin-bottom: 14px;">
+            <label for="customer_address" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">
+                Service Address <span style="color: #00838f;">(Home Service)</span>
+            </label>
+            <textarea id="customer_address" name="customer_address" rows="2" required
+                      placeholder="House No., Street, Purok, Barangay, Landmark..."
+                      style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px;">{{ form_data.customer_address|default:'' }}</textarea>
+        </div>
+        {% endif %}
+
+        {% if item.is_vehicle_rental %}
+        <div style="margin-bottom: 14px; padding: 12px; border: 1px solid #d1d5db; background: #f9fafb; border-radius: 8px;">
+            <label style="display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 8px;">
+                Driving Option <span style="color: #00838f;">(Vehicle Rental)</span>
+            </label>
+            <div style="display: flex; gap: 10px;">
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; background: #fff; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; flex: 1;">
+                    <input type="radio" name="driver_option" value="Self-Drive" {% if form_data.driver_option != 'With Driver' %}checked{% endif %} required>
+                    Self-Drive
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; background: #fff; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; flex: 1;">
+                    <input type="radio" name="driver_option" value="With Driver" {% if form_data.driver_option == 'With Driver' %}checked{% endif %} required>
+                    With Driver {% if item.driver_fee_per_hour > 0 %}(+₱{{ item.driver_fee_per_hour|floatformat:0 }}/hr){% endif %}
+                </label>
+            </div>
+        </div>
+        {% endif %}
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+            <div>
+                <label for="booking_date" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">
+                    {% if item.is_rental %}Pick-up Date{% else %}Booking Date{% endif %}
+                </label>
+                <input type="date" id="booking_date" name="booking_date" min="{{ today_iso }}" value="{{ form_data.booking_date|default:today_iso }}" required
+                       style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div>
+                <label for="booking_time" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">
+                    {% if item.is_rental %}Pick-up Time{% else %}Start Time{% endif %}
+                </label>
+                <input type="time" id="booking_time" name="booking_time" value="{{ form_data.booking_time|default:'09:00' }}" required
+                       style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+        </div>
+
+        {% if item.is_rental %}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+            <div>
+                <label for="return_date" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Return Date</label>
+                <input type="date" id="return_date" name="return_date" min="{{ today_iso }}" value="{{ form_data.return_date|default:today_iso }}" required
+                       style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div>
+                <label for="return_time" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Return Time</label>
+                <input type="time" id="return_time" name="return_time" value="{{ form_data.return_time|default:'13:00' }}" required
+                       style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+        </div>
+        {% endif %}
+
+        <div style="margin-bottom: 14px;">
+            <label for="requests" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Special Requests (Optional)</label>
+            <textarea id="requests" name="requests" rows="2" placeholder="Any notes or requests for our staff?"
+                      style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px;">{{ form_data.requests|default:'' }}</textarea>
+        </div>
+
+        <div style="margin-bottom: 16px; padding: 12px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px;">
+            <div style="font-size: 12px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Rules &amp; Regulations</div>
+            <ul style="margin: 0 0 10px 18px; font-size: 11.5px; color: #475569; line-height: 1.5;">
+                <li>Please arrive or prepare 10–15 minutes before your schedule.</li>
+                <li>Provide accurate contact details (and complete address for Home Service).</li>
+                <li>Rentals require a valid ID and timely return; late returns incur extension charges.</li>
+                <li>Cancellations and refunds are verified by ownership and reviewed by admin.</li>
+            </ul>
+            <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: #1e293b; font-weight: 600; cursor: pointer;">
+                <input type="checkbox" name="agree_rules" required style="margin-top: 2px; width: 15px; height: 15px;">
+                <span>I have read and agree to Bookiffy's Rules &amp; Regulations.</span>
+            </label>
+        </div>
+
+        <div style="margin-bottom: 16px; padding: 12px 14px; border: 1px solid #00bcd4; background: #f0fdfa; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <div style="font-size: 12px; color: #0f766e; font-weight: 700;">Estimated Total</div>
+                <div id="priceBreakdownNote" style="font-size: 11px; color: #0d9488;">
+                    ₱{{ item.price|floatformat:2 }}/{{ item.billing_unit_label }}
+                </div>
+            </div>
+            <div id="totalPriceDisplay" style="font-size: 20px; font-weight: 800; color: #00838f;">
+                ₱{{ item.price|floatformat:2 }}
+            </div>
+        </div>
+
+        <button type="submit" class="btn-primary-custom">Continue to Payment →</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function() {
+        const isEventVenue = {{ item.is_event_venue|yesno:"true,false" }};
+        const isRental = {{ item.is_rental|yesno:"true,false" }};
+        const ratePerUnit = parseFloat("{{ item.price }}") || 0;
+        const driverFeePerHour = parseFloat("{{ item.driver_fee_per_hour|default:0 }}") || 0;
+        const baseMinutes = parseInt("{{ item.duration_minutes|default:60 }}", 10) || 60;
+
+        const bDateEl = document.getElementById('booking_date');
+        const bTimeEl = document.getElementById('booking_time');
+        const rDateEl = document.getElementById('return_date');
+        const rTimeEl = document.getElementById('return_time');
+        const radios = document.querySelectorAll('input[name="driver_option"]');
+        const totalDisplay = document.getElementById('totalPriceDisplay');
+        const noteDisplay = document.getElementById('priceBreakdownNote');
+
+        function computeUnits() {
+            if (isEventVenue) return 1;
+            if (isRental && bDateEl && bTimeEl && rDateEl && rTimeEl && bDateEl.value && bTimeEl.value && rDateEl.value && rTimeEl.value) {
+                const start = new Date(`${bDateEl.value}T${bTimeEl.value}`);
+                const end = new Date(`${rDateEl.value}T${rTimeEl.value}`);
+                const diffMs = end - start;
+                if (!isNaN(diffMs) && diffMs > 0) return Math.max(1, Math.ceil(diffMs / 3600000));
+            }
+            return Math.max(1, Math.ceil(baseMinutes / 60));
+        }
+
+        function updatePrice() {
+            const units = computeUnits();
+            let extra = 0;
+            let opt = '';
+            radios.forEach(r => {
+                if (r.checked) {
+                    opt = r.value;
+                    if (r.value === 'With Driver') extra = driverFeePerHour;
+                }
+            });
+            const rate = ratePerUnit + extra;
+            const total = rate * units;
+            totalDisplay.textContent = '₱' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (isEventVenue) {
+                noteDisplay.textContent = `₱${rate.toFixed(2)}/event × 1 event`;
+            } else {
+                const lbl = units === 1 ? '1 hr' : `${units} hrs`;
+                noteDisplay.textContent = `₱${rate.toFixed(2)}/hr × ${lbl}${opt ? ' (' + opt + ')' : ''}`;
+            }
+        }
+
+        [bDateEl, bTimeEl, rDateEl, rTimeEl].forEach(el => { if (el) el.addEventListener('change', updatePrice); });
+        radios.forEach(r => r.addEventListener('change', updatePrice));
+        updatePrice();
+    })();
+</script>
+{% endblock %}

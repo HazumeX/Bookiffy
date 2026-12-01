@@ -1,0 +1,42 @@
+{% extends 'core/base.html' %}
+
+{% block title %}About Us - Bookiffy{% endblock %}
+
+{% block content %}
+<div>
+    <h2 style="color: #00838f; margin-bottom: 8px; font-weight: 800;">About Bookiffy</h2>
+    <p style="color: #4b5563; font-size: 13.5px; line-height: 1.6; margin-bottom: 16px;">
+        <strong>Bookiffy</strong> is a modern booking and rental platform built to make reserving spa and home services, reliable vehicles, equipment gear, and event venues fast, secure, and stress-free.
+    </p>
+
+    <div style="background: #1c2541; color: #fff; padding: 14px; border-radius: 10px; margin-bottom: 14px;">
+        <h4 style="color: #5bc0be; margin-bottom: 8px; font-size: 13px; text-transform: uppercase;">Why Customers Choose Bookiffy</h4>
+        <ul style="margin: 0 0 0 18px; color: #e2e8f0; font-size: 12.5px; line-height: 1.65;">
+            <li><strong>Private &amp; Protected Bookings:</strong> Only you can view, cancel, or rate your own reservations.</li>
+            <li><strong>Clear Upfront Pricing:</strong> Real-time calculation with zero hidden surprises.</li>
+            <li><strong>Overlap-Free Scheduling:</strong> Live availability checks prevent double-bookings.</li>
+            <li><strong>Instant QR Tickets:</strong> Scannable digital tickets for fast arrival check-in.</li>
+        </ul>
+    </div>
+
+    <div style="background: #f0fdfa; border: 1px solid #99f6e4; padding: 14px; border-radius: 10px; margin-bottom: 14px;">
+        <h4 style="color: #0f766e; margin-bottom: 6px; font-size: 13.5px;">Our Mission</h4>
+        <p style="color: #334155; font-size: 12.5px; line-height: 1.55;">
+            To give customers and service providers a smooth, secure, and real-time booking platform that protects privacy, eliminates scheduling conflicts, and simplifies asset management.
+        </p>
+    </div>
+
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 10px; margin-bottom: 16px;">
+        <h4 style="color: #0f172a; margin-bottom: 4px; font-size: 13.5px;">Developed For</h4>
+        <p style="color: #475569; font-size: 12.5px; line-height: 1.5;">
+            Colegio de Kidapawan — Information Technology Department<br>
+            <span style="color: #00838f; font-weight: 700;">© 2026 Bookiffy Booking System v2.0</span>
+        </p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+        <a href="{% url 'home' %}" class="btn-primary-custom">Browse Services</a>
+        <a href="{% url 'customer_support' %}" class="btn-outline-custom">Need Help? Contact Support</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Customer Support - Bookiffy{% endblock %}
+
+{% block content %}
+<div>
+    <h3 style="font-weight: 700; color: #111827; margin-bottom: 4px;">Customer Support</h3>
+    <p style="font-size: 13px; color: #6b7280; margin-bottom: 16px; line-height: 1.5;">
+        Have questions about bookings, rescheduling, cancellations, or rentals? Submit a ticket and our support team will respond.
+    </p>
+
+    <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 14px; margin-bottom: 16px;">
+        <div style="font-size: 11.5px; font-weight: 700; color: #0f766e; text-transform: uppercase; margin-bottom: 6px;">Direct Contact &amp; Hours</div>
+        <p style="font-size: 12.5px; color: #1f2937; margin-bottom: 4px;"><strong>Location:</strong> Kidapawan City, Cotabato</p>
+        <p style="font-size: 12.5px; color: #1f2937; margin-bottom: 4px;"><strong>Hotline / SMS:</strong> +63 912 345 6789</p>
+        <p style="font-size: 12.5px; color: #1f2937; margin-bottom: 4px;"><strong>Email:</strong> support@bookiffy.local</p>
+        <p style="font-size: 12px; color: #0d9488;"><strong>Hours:</strong> Daily, 7:00 AM – 9:00 PM</p>
+    </div>
+
+    <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 18px;">
+        <h4 style="font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 12px;">Send a Support Request</h4>
+        <form method="POST">
+            {% csrf_token %}
+            <div style="margin-bottom: 10px;">
+                <label for="support_name" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Your Name</label>
+                <input id="support_name" type="text" name="name" value="{% if request.user.is_authenticated %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}" placeholder="Full name" required
+                       style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div style="margin-bottom: 10px;">
+                <label for="support_contact" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Mobile Number or Email</label>
+                <input id="support_contact" type="text" name="contact" value="{% if request.user.is_authenticated %}{{ request.user.email }}{% endif %}" placeholder="09XXXXXXXXX or you@example.com" required
+                       style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div style="margin-bottom: 10px;">
+                <label for="support_booking_id" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Booking ID (Optional)</label>
+                <input id="support_booking_id" type="text" name="booking_id" placeholder="e.g., BK-100103"
+                       style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+            </div>
+            <div style="margin-bottom: 10px;">
+                <label for="support_topic" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Topic</label>
+                <select id="support_topic" name="topic" style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: #fff;">
+                    <option value="Reschedule / Date & Time">Reschedule / Date &amp; Time</option>
+                    <option value="Cancellation / Refund">Cancellation / Refund</option>
+                    <option value="Payment / Pricing">Payment / Pricing</option>
+                    <option value="Vehicle Rental / Home Service">Vehicle Rental / Home Service</option>
+                    <option value="General Inquiry">General Inquiry</option>
+                </select>
+            </div>
+            <div style="margin-bottom: 14px;">
+                <label for="support_message" style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Message</label>
+                <textarea id="support_message" name="message" rows="3" placeholder="Describe your question or request..." required
+                          style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;"></textarea>
+            </div>
+            <button type="submit" class="btn-primary-custom">SUBMIT SUPPORT REQUEST</button>
+        </form>
+    </div>
+
+    {% if my_tickets %}
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 16px;">
+        <h4 style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 10px;">Your Recent Support Tickets</h4>
+        {% for t in my_tickets %}
+            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 12px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <strong style="color: #00838f;">{{ t.ticket_ref }} · {{ t.topic }}</strong>
+                    <span style="font-weight: 700; color: {% if t.status == 'Resolved' %}#16a34a{% elif t.status == 'In Progress' %}#d97706{% else %}#0284c7{% endif %};">{{ t.status }}</span>
+                </div>
+                <p style="color: #4b5563; margin-bottom: 4px;">{{ t.message }}</p>
+                {% if t.staff_response %}
+                    <div style="background: #f0fdfa; border-left: 3px solid #00bcd4; padding: 6px 8px; color: #0f766e; margin-top: 4px;">
+                        <strong>Staff Reply:</strong> {{ t.staff_response }}
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

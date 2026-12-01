@@ -1,0 +1,184 @@
+{% extends 'core/admin_portal/base_admin.html' %}
+
+{% block title %}Admin Overview - Bookiffy{% endblock %}
+
+{% block admin_content %}
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a href="?filter=today" class="pill {% if current_filter == 'today' %}active{% endif %}">Today</a>
+        <a href="?filter=week" class="pill {% if current_filter == 'week' %}active{% endif %}">This Week</a>
+        <a href="?filter=month" class="pill {% if current_filter == 'month' %}active{% endif %}">This Month</a>
+        <a href="?filter=year" class="pill {% if current_filter == 'year' %}active{% endif %}">This Year</a>
+        <a href="?filter=all" class="pill {% if current_filter == 'all' %}active{% endif %}">All Time</a>
+    </div>
+    <a href="{% url 'export_bookings_csv' %}?filter={{ current_filter }}" class="btn-export">⬇ Export CSV ({{ period_label }})</a>
+</div>
+
+<!-- KPI Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-title">Paid Revenue ({{ period_label }})</div>
+        <div class="stat-value">₱{{ paid_revenue|floatformat:2 }}</div>
+        <div class="stat-sub">Unpaid / Pay-at-Venue pending: ₱{{ unpaid_expected|floatformat:2 }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">Total Bookings ({{ period_label }})</div>
+        <div class="stat-value">{{ total_bookings }}</div>
+        <div class="stat-sub">{{ pending_count }} pending · {{ cancel_req_count }} cancel req</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">Open Support Tickets</div>
+        <div class="stat-value" style="color: {% if open_tickets_count %}#dc2626{% else %}#16a34a{% endif %};">{{ open_tickets_count }}</div>
+        <div class="stat-sub"><a href="{% url 'admin_support' %}" style="color: #00838f; text-decoration: none; font-weight: 700;">Open Inbox →</a></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-title">Average Rating</div>
+        <div class="stat-value" style="color: #d97706;">{{ avg_rating }} ★</div>
+        <div class="stat-sub">Verified customer reviews</div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px;">
+    <div class="admin-card" style="margin-bottom: 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h4 class="card-title" style="margin: 0;">Paid Revenue Trend</h4>
+            <span style="font-size: 12px; color: #00838f; font-weight: 700;">{{ period_label }}</span>
+        </div>
+        <div style="position: relative; height: 210px;">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+
+    <div class="admin-card" style="margin-bottom: 0;">
+        <h4 class="card-title">Revenue by Category</h4>
+        {% for row in category_breakdown %}
+            <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 12.5px;">
+                <div>
+                    <strong>{{ row.service_item__category__name }}</strong>
+                    <div style="font-size: 11px; color: #6b7280;">{{ row.count }} booking{{ row.count|pluralize }}</div>
+                </div>
+                <strong style="color: #00838f;">₱{{ row.total|floatformat:2 }}</strong>
+            </div>
+        {% empty %}
+            <p style="font-size: 12.5px; color: #6b7280;">No confirmed revenue in this period yet.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Action Needed Queue -->
+<div class="admin-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h4 class="card-title" style="margin: 0;">Action Required (Pending &amp; Cancellation Requests)</h4>
+        <a href="{% url 'admin_bookings' %}" style="color: #00838f; font-size: 12.5px; font-weight: 700; text-decoration: none;">Manage All Bookings →</a>
+    </div>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Customer</th>
+                    <th>Service</th>
+                    <th>Schedule</th>
+                    <th>Amount &amp; Payment</th>
+                    <th>Status</th>
+                    <th>Quick Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in action_needed_bookings %}
+                <tr>
+                    <td><strong>{{ b.booking_id }}</strong></td>
+                    <td>{{ b.user_name }}<div style="font-size: 11px; color: #6b7280;">{{ b.user_phone }}</div></td>
+                    <td>{{ b.service_item.title }}</td>
+                    <td>{{ b.booking_date }} · {{ b.booking_time|time:"g:i A" }}</td>
+                    <td><strong>₱{{ b.total_price|floatformat:2 }}</strong><div style="font-size: 11px; color: #6b7280;">{{ b.payment_method }} ({{ b.payment_status }})</div></td>
+                    <td>
+                        <span class="status-badge {% if b.status == 'Pending' %}st-Pending{% else %}st-CancelReq{% endif %}">{{ b.status }}</span>
+                        {% if b.cancellation_reason %}<div style="font-size: 11px; color: #c2410c; margin-top: 3px;">{{ b.cancellation_reason }}</div>{% endif %}
+                    </td>
+                    <td>
+                        {% if b.status == 'Pending' %}
+                            <form action="{% url 'approve_booking' b.booking_id %}" method="POST" style="display:inline;">
+                                {% csrf_token %}<input type="hidden" name="next" value="/admin-portal/">
+                                <button type="submit" class="btn-approve">Approve</button>
+                            </form>
+                        {% elif b.status == 'Cancellation Requested' %}
+                            <form action="{% url 'approve_cancellation' b.booking_id %}" method="POST" style="display:inline;">
+                                {% csrf_token %}<input type="hidden" name="next" value="/admin-portal/">
+                                <button type="submit" class="btn-danger">Approve Cancel</button>
+                            </form>
+                            <form action="{% url 'approve_booking' b.booking_id %}" method="POST" style="display:inline;">
+                                {% csrf_token %}<input type="hidden" name="next" value="/admin-portal/">
+                                <button type="submit" class="btn-approve">Keep</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" style="text-align: center; color: #6b7280;">🎉 All caught up! No pending approvals or cancellation requests.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Today's Service Slot Availability -->
+<div class="admin-card">
+    <h4 class="card-title">Today's Service Slot Availability ({{ today }})</h4>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+        {% for sa in service_availability %}
+        <div style="background: #f8fafc; padding: 11px; border-radius: 8px; border: 1px solid #e5e7eb;">
+            <div style="display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; gap: 6px;">
+                <span style="font-weight: 700;">{{ sa.title }}</span>
+                <span style="color: {% if sa.remaining <= 0 %}#dc2626{% else %}#00838f{% endif %}; font-weight: 700; white-space: nowrap;">
+                    {{ sa.remaining }} / {{ sa.max }} left
+                </span>
+            </div>
+            <div style="background: #e5e7eb; border-radius: 4px; height: 7px; overflow: hidden;">
+                <div style="background: {% if sa.remaining <= 0 %}#ef4444{% else %}#00bcd4{% endif %}; height: 100%; width: {{ sa.percentage }}%;"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{{ chart_labels|json_script:"chart-labels-data" }}
+{{ chart_data|json_script:"chart-data-values" }}
+{% endblock %}
+
+{% block admin_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const ctx = document.getElementById('revenueChart')?.getContext('2d');
+        if (!ctx) return;
+        const labels = JSON.parse(document.getElementById('chart-labels-data').textContent);
+        const values = JSON.parse(document.getElementById('chart-data-values').textContent);
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels.length ? labels : ['No Paid Data'],
+                datasets: [{
+                    label: 'Paid Revenue (₱)',
+                    data: values.length ? values : [0],
+                    borderColor: '#00bcd4',
+                    backgroundColor: 'rgba(0, 188, 212, 0.14)',
+                    borderWidth: 2.5,
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: '#00838f'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: '#f1f5f9' } },
+                    y: { beginAtZero: true, grid: { color: '#f1f5f9' } }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

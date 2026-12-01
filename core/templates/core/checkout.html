@@ -1,0 +1,102 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Checkout - Bookiffy{% endblock %}
+
+{% block content %}
+<div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <h3 style="font-weight: 700; color: #111827;">Checkout &amp; Payment</h3>
+        <button type="button" onclick="history.back()" style="background: none; border: none; color: #00838f; font-size: 12px; font-weight: 700; cursor: pointer;">← Edit Details</button>
+    </div>
+
+    <!-- Booking Summary Card -->
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 18px;">
+        <span style="font-size: 10.5px; color: #64748b; text-transform: uppercase; font-weight: 700;">Reservation Summary</span>
+        <h4 style="color: #0f172a; margin: 4px 0 6px 0;">{{ item.title }}</h4>
+        <div style="font-size: 12px; color: #475569; line-height: 1.6;">
+            <div><strong>Customer:</strong> {{ pending.user_name }} ({{ pending.user_phone }})</div>
+            <div><strong>Schedule:</strong> {{ pending.booking_date }} at {{ pending.booking_time }}</div>
+            {% if pending.return_date %}
+                <div><strong>Return:</strong> {{ pending.return_date }} at {{ pending.return_time }}</div>
+            {% endif %}
+            {% if pending.driver_option %}
+                <div><strong>Driving Option:</strong> {{ pending.driver_option }}</div>
+            {% endif %}
+            {% if pending.customer_address %}
+                <div><strong>Address:</strong> {{ pending.customer_address }}</div>
+            {% endif %}
+            <div style="color: #0d9488; margin-top: 4px;">
+                Rate: ₱{{ effective_rate|floatformat:2 }}/{{ item.billing_unit_label }} × {{ total_units }} {{ item.billing_unit_label }}{% if total_units > 1 %}s{% endif %}
+            </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #cbd5e1; padding-top: 10px; margin-top: 10px;">
+            <span style="font-size: 13px; font-weight: 700;">Total Amount:</span>
+            <span style="color: #00838f; font-weight: 800; font-size: 19px;">₱{{ computed_total|floatformat:2 }}</span>
+        </div>
+    </div>
+
+    <form method="POST" id="checkoutForm">
+        {% csrf_token %}
+
+        <div style="margin-bottom: 14px;">
+            <label for="checkout_email" style="font-size: 12px; font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">
+                Email Address (for Confirmation &amp; Private Lookup)
+            </label>
+            <input id="checkout_email" type="email" name="email" value="{{ default_email }}" placeholder="you@example.com" required
+                   style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px;">
+        </div>
+
+        <div style="margin-bottom: 14px;">
+            <label for="payment_method" style="font-size: 12px; font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">
+                Payment Method
+            </label>
+            <select id="payment_method" name="payment_method" onchange="togglePaymentBox()" required
+                    style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; font-size: 13.5px;">
+                <option value="GCash">GCash (Instant Confirmation)</option>
+                <option value="Maya">Maya (Instant Confirmation)</option>
+                <option value="Bank Transfer">Bank Transfer (Instant Confirmation)</option>
+                <option value="Pay at Venue">Cash / Pay at Venue (Pending Admin Approval)</option>
+            </select>
+        </div>
+
+        <div id="refBox" style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 12px; margin-bottom: 18px;">
+            <p id="refTitle" style="font-size: 12px; font-weight: 700; color: #0f766e; margin-bottom: 6px;">GCash Payment Reference</p>
+            <p style="font-size: 11.5px; color: #475569; margin-bottom: 8px;">
+                Send payment to Bookiffy Official Account (<strong>0912-345-6789</strong>) and enter your reference or mobile number below.
+            </p>
+            <input type="text" id="payment_reference" name="payment_reference" placeholder="e.g., Ref #9823411 or 09171234567" required
+                   style="width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: #fff;">
+        </div>
+
+        <div id="cashBox" style="display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; margin-bottom: 18px; font-size: 12px; color: #92400e;">
+            📌 Pay directly in cash upon arrival or service delivery. Your booking will be placed in <strong>Pending</strong> status until confirmed by staff.
+        </div>
+
+        <button type="submit" class="btn-primary-custom">CONFIRM &amp; BOOK NOW</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function togglePaymentBox() {
+        const method = document.getElementById('payment_method').value;
+        const refBox = document.getElementById('refBox');
+        const cashBox = document.getElementById('cashBox');
+        const refInput = document.getElementById('payment_reference');
+        const refTitle = document.getElementById('refTitle');
+
+        if (method === 'Pay at Venue') {
+            refBox.style.display = 'none';
+            cashBox.style.display = 'block';
+            refInput.removeAttribute('required');
+        } else {
+            refBox.style.display = 'block';
+            cashBox.style.display = 'none';
+            refTitle.textContent = method + ' Payment Reference';
+            refInput.setAttribute('required', 'required');
+        }
+    }
+    togglePaymentBox();
+</script>
+{% endblock %}

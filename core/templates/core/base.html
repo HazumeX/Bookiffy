@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>{% block title %}Bookiffy{% endblock %}</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Hanalei+Fill&family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f4f6f8; display: flex; justify-content: center; min-height: 100vh; margin: 0; color: #1f2937; }
+
+        .app-container {
+            width: 100%; max-width: 414px; background: #ffffff; min-height: 100vh;
+            position: relative; box-shadow: 0 0 24px rgba(0,0,0,0.09); overflow-x: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        .app-header {
+            background: #00bcd4; color: #fff; padding: 14px 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            font-weight: bold; position: sticky; top: 0; z-index: 50;
+            box-shadow: 0 2px 8px rgba(0, 188, 212, 0.25);
+        }
+
+        .brand-logo-custom { font-family: 'Hanalei Fill', cursive; font-size: 21px; letter-spacing: 1px; color: #fff; text-decoration: none; }
+        .back-nav-btn {
+            cursor: pointer; font-size: 13px; color: #fff; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(255,255,255,0.22); padding: 4px 10px; border-radius: 6px;
+        }
+        .back-nav-btn:hover { background: rgba(255,255,255,0.32); }
+        .menu-btn { cursor: pointer; font-size: 20px; user-select: none; padding: 2px 6px; }
+        .user-chip {
+            font-size: 11px; background: rgba(255,255,255,0.2); color: #fff;
+            padding: 3px 8px; border-radius: 12px; text-decoration: none; font-weight: 600;
+        }
+
+        .app-body { padding: 16px; padding-bottom: 88px; flex: 1; }
+
+        .btn-primary-custom {
+            display: block; width: 100%; padding: 12px 16px; background-color: #00bcd4;
+            color: #ffffff; border: none; border-radius: 8px; font-size: 14px; font-weight: 700;
+            text-decoration: none; text-align: center; cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0, 188, 212, 0.25); transition: background-color 0.2s ease;
+        }
+        .btn-primary-custom:hover { background-color: #00acc1; }
+
+        .btn-outline-custom {
+            display: block; width: 100%; padding: 11px 16px; background-color: #ffffff;
+            color: #00838f; border: 1.5px solid #00bcd4; border-radius: 8px; font-size: 13px;
+            font-weight: 700; text-decoration: none; text-align: center; cursor: pointer;
+        }
+        .btn-outline-custom:hover { background-color: #f0fdfa; }
+
+        .flash-msg { padding: 10px 12px; border-radius: 8px; font-size: 12.5px; margin-bottom: 14px; line-height: 1.45; }
+        .flash-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .flash-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .flash-info { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; max-width: 414px; background: #fff;
+            border-top: 1px solid #eee; display: flex; justify-content: space-around; align-items: center;
+            padding: 10px 6px; z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+        .bottom-nav a {
+            color: #6b7280; text-decoration: none; font-size: 11.5px; text-align: center;
+            font-weight: 600; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 3px; flex: 1;
+        }
+        .bottom-nav a:hover, .bottom-nav a.active { color: #00bcd4; }
+        .bottom-nav .nav-icon { font-size: 17px; line-height: 1; }
+
+        /* Sidebar Drawer (Strictly Contained Inside 414px Phone Screen) */
+        .sidebar-viewport {
+            position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 414px; height: 100vh;
+            overflow: hidden; pointer-events: none; z-index: 998;
+        }
+        .sidebar-viewport.active { pointer-events: auto; }
+        .sidebar-overlay {
+            position: absolute; inset: 0;
+            background: rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.25s ease;
+        }
+        .sidebar-viewport.active .sidebar-overlay { opacity: 1; }
+        .sidebar-drawer {
+            position: absolute; top: 0; right: -285px; width: 275px; max-width: 82%; height: 100%;
+            background: #1c2541; color: #fff; z-index: 999; transition: right 0.25s ease;
+            padding: 20px; box-shadow: -5px 0 18px rgba(0,0,0,0.28);
+            display: flex; flex-direction: column; justify-content: space-between;
+            overflow-y: auto;
+        }
+        .sidebar-viewport.active .sidebar-drawer { right: 0; }
+        .sidebar-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #3a506b; padding-bottom: 12px; margin-bottom: 18px;
+        }
+        .sidebar-menu-list { list-style: none; }
+        .sidebar-menu-list li { margin-bottom: 8px; }
+        .sidebar-menu-list a {
+            color: #cbd5e1; text-decoration: none; font-size: 14px; display: block;
+            padding: 9px 12px; border-radius: 6px; transition: 0.15s;
+        }
+        .sidebar-menu-list a:hover { background: #3a506b; color: #5bc0be; }
+        .sidebar-divider { border-top: 1px solid #3a506b; margin: 12px 0; }
+        .close-btn { font-size: 20px; cursor: pointer; color: #5bc0be; }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <div class="app-header">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                {% if request.resolver_match.url_name != 'home' and request.resolver_match.url_name != 'landing' %}
+                    <span class="back-nav-btn" onclick="history.back()">← Back</span>
+                {% endif %}
+                <a href="{% url 'landing' %}" class="brand-logo-custom">BOOKIFFY</a>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                {% if request.user.is_authenticated %}
+                    {% if request.user.is_staff %}
+                        <a href="{% url 'admin_dashboard' %}" class="user-chip">Admin</a>
+                    {% else %}
+                        <a href="{% url 'my_bookings' %}" class="user-chip">{{ request.user.username }}</a>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'customer_login' %}" class="user-chip">Sign In</a>
+                {% endif %}
+                <span class="menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</span>
+            </div>
+        </div>
+
+        <div class="app-body">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-msg {% if 'error' in message.tags %}flash-error{% elif 'success' in message.tags %}flash-success{% else %}flash-info{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+
+        <div class="bottom-nav">
+            <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'landing' %}active{% endif %}">
+                <span class="nav-icon">🏠</span>
+                <span>Services</span>
+            </a>
+            <a href="{% url 'my_bookings' %}" class="{% if request.resolver_match.url_name == 'my_bookings' or request.resolver_match.url_name == 'lookup_booking' %}active{% endif %}">
+                <span class="nav-icon">📅</span>
+                <span>My Bookings</span>
+            </a>
+            <a href="{% url 'customer_support' %}" class="{% if request.resolver_match.url_name == 'customer_support' %}active{% endif %}">
+                <span class="nav-icon">💬</span>
+                <span>Support</span>
+            </a>
+            <a href="{% url 'about' %}" class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}">
+                <span class="nav-icon">ℹ️</span>
+                <span>About</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="sidebar-viewport" id="sidebarViewport">
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+        <div class="sidebar-drawer" id="sidebarDrawer">
+            <div>
+                <div class="sidebar-header">
+                    <h4 style="color: #5bc0be; font-family: 'Hanalei Fill', cursive; font-size: 19px;">BOOKIFFY</h4>
+                    <span class="close-btn" onclick="toggleSidebar()">✕</span>
+                </div>
+
+                <ul class="sidebar-menu-list">
+                    <li><a href="{% url 'landing' %}">🏠 Welcome Page</a></li>
+                    <li><a href="{% url 'home' %}">🛍️ Browse All Services</a></li>
+                    <li><a href="{% url 'my_bookings' %}">📅 My Private Bookings</a></li>
+                    <li><a href="{% url 'lookup_booking' %}">🔎 Lookup Guest Booking</a></li>
+                    <li><a href="{% url 'customer_support' %}">💬 Customer Support</a></li>
+                    <li><a href="{% url 'about' %}">ℹ️ About Us</a></li>
+                </ul>
+
+                <div class="sidebar-divider"></div>
+
+                <ul class="sidebar-menu-list">
+                    {% if request.user.is_authenticated %}
+                        <li style="padding: 4px 12px; font-size: 12px; color: #94a3b8;">
+                            Signed in as <strong style="color: #fff;">{{ request.user.username }}</strong>
+                        </li>
+                        <li><a href="{% url 'customer_login' %}">🔄 Switch Customer Account</a></li>
+                        <li><a href="{% url 'logout' %}" style="color: #fca5a5;">🚪 Sign Out</a></li>
+                    {% else %}
+                        <li><a href="{% url 'customer_login' %}">🔐 Customer Sign In</a></li>
+                        <li><a href="{% url 'customer_signup' %}">✨ Create Customer Account</a></li>
+                    {% endif %}
+                    <li style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #3a506b;">
+                        <a href="{% url 'admin_login' %}" target="_blank" rel="noopener" style="color: #5bc0be; font-weight: 600;">🛡️ Staff / Admin Portal ↗</a>
+                    </li>
+                </ul>
+            </div>
+
+            <div style="border-top: 1px solid #3a506b; padding-top: 12px; font-size: 11px; color: #94a3b8; text-align: center;">
+                Bookiffy Booking System v2.0<br>
+                © 2026 Colegio de Kidapawan
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            var vp = document.getElementById("sidebarViewport");
+            if (vp) vp.classList.toggle("active");
+        }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

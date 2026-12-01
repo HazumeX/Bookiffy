@@ -1,0 +1,73 @@
+{% extends 'core/admin_portal/base_admin.html' %}
+
+{% block title %}Staff & Users - Bookiffy Admin{% endblock %}
+
+{% block admin_content %}
+<div class="admin-card">
+    <h4 class="card-title">Create Authorized Staff Account (Superuser Only)</h4>
+    <form method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: center;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_staff">
+        <input type="text" name="username" placeholder="Staff Username" required class="mini-input">
+        <input type="email" name="email" placeholder="Staff Email" required class="mini-input">
+        <input type="password" name="password" minlength="6" placeholder="Initial Password (min 6)" required class="mini-input">
+        <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; font-weight: 600;">
+            <input type="checkbox" name="is_superuser"> Grant Superuser Access
+        </label>
+        <button type="submit" class="btn-cyan">Create Staff Account</button>
+    </form>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+    <div class="admin-card">
+        <h4 class="card-title">Staff &amp; Admin Accounts ({{ staff_users|length }})</h4>
+        <table>
+            <thead>
+                <tr><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for u in staff_users %}
+                <tr>
+                    <td><strong>{{ u.username }}</strong><div style="font-size: 11px; color: #6b7280;">{{ u.email }}</div></td>
+                    <td>{% if u.is_superuser %}<span class="badge-super">Superuser</span>{% else %}<span class="badge-staff">Staff</span>{% endif %}</td>
+                    <td>{% if u.is_active %}<span style="color:#16a34a;font-weight:700;">Active</span>{% else %}<span style="color:#dc2626;font-weight:700;">Disabled</span>{% endif %}</td>
+                    <td>
+                        {% if u != admin_user %}
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="toggle_active">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <button type="submit" class="{% if u.is_active %}btn-warn{% else %}btn-approve{% endif %}">
+                                {% if u.is_active %}Disable{% else %}Enable{% endif %}
+                            </button>
+                        </form>
+                        {% else %}<span style="font-size:11px;color:#6b7280;">(You)</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="admin-card">
+        <h4 class="card-title">Registered Customers ({{ customer_users|length }})</h4>
+        <table>
+            <thead>
+                <tr><th>Customer</th><th>Email</th><th>Bookings</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for c in customer_users %}
+                <tr>
+                    <td><strong>{{ c.username }}</strong><div style="font-size: 11px; color: #6b7280;">{{ c.get_full_name }}</div></td>
+                    <td>{{ c.email }}</td>
+                    <td><strong>{{ c.booking_count }}</strong></td>
+                    <td>{% if c.is_active %}<span style="color:#16a34a;font-weight:700;">Active</span>{% else %}<span style="color:#dc2626;font-weight:700;">Disabled</span>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" style="text-align: center; color: #6b7280;">No registered customers yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

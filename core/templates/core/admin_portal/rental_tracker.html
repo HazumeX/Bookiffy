@@ -1,0 +1,81 @@
+{% extends 'core/admin_portal/base_admin.html' %}
+{% load static %}
+
+{% block title %}Rental & Asset Tracker - Bookiffy Admin{% endblock %}
+
+{% block admin_content %}
+<div class="admin-card" style="background: #1c2541; color: #fff; border-color: #3a506b;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+        <h3 style="margin: 0; color: #5bc0be;">🗺️ Rental Fleet &amp; Equipment Asset Tracker</h3>
+        <span style="font-size: 11px; background: rgba(91,192,190,0.18); color: #5bc0be; border: 1px solid #5bc0be; padding: 3px 10px; border-radius: 12px; font-weight: 700;">
+            Simulated IoT / GPS Telemetry Mode
+        </span>
+    </div>
+    <p style="font-size: 13px; color: #cbd5e1; margin: 0;">
+        Live monitoring for all Vehicle Rentals and Equipment &amp; Gear Rentals. Status updates and anti-theft locks persist directly to each booking record.
+    </p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px;">
+    {% for r in rentals %}
+    <div class="admin-card" style="margin-bottom: 0; border-left: 4px solid {% if r.is_overdue or r.asset_status == 'Engine Locked' or r.asset_status == 'Alert Triggered' %}#dc2626{% elif r.asset_status == 'Active / In Use' %}#00bcd4{% elif r.asset_status == 'Returned' %}#16a34a{% else %}#f59e0b{% endif %};">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <img src="{% static r.service_item.image_url %}" alt="{{ r.service_item.title }}" style="width: 56px; height: 44px; object-fit: cover; border-radius: 6px;">
+                <div>
+                    <strong style="font-size: 14px; color: #111827;">{{ r.service_item.title }}</strong>
+                    <div style="font-size: 11px; color: #6b7280;">{{ r.booking_id }} · {{ r.service_item.category.name }}</div>
+                </div>
+            </div>
+            <span class="status-badge {% if r.asset_status == 'Returned' %}st-Completed{% elif r.asset_status == 'Engine Locked' or r.asset_status == 'Alert Triggered' %}st-Declined{% elif r.asset_status == 'Active / In Use' %}st-Confirmed{% else %}st-Pending{% endif %}">
+                {{ r.asset_status }}
+            </span>
+        </div>
+
+        {% if r.is_overdue %}
+            <div style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; margin-bottom: 10px;">
+                ⚠️ OVERDUE — Return deadline has passed!
+            </div>
+        {% endif %}
+
+        <div style="font-size: 12px; color: #374151; line-height: 1.65; margin-bottom: 10px;">
+            <div><strong>Renter:</strong> {{ r.user_name }} ({{ r.user_phone }})</div>
+            <div><strong>Pick-up:</strong> {{ r.booking_date }} at {{ r.booking_time|time:"g:i A" }}</div>
+            {% if r.return_date %}
+                <div><strong>Return Due:</strong> {{ r.return_date }} at {{ r.return_time|time:"g:i A" }} {% if r.driver_option %}({{ r.driver_option }}){% endif %}</div>
+            {% endif %}
+            <div><strong>📍 Last Location:</strong> {{ r.last_known_location }}</div>
+        </div>
+
+        <form method="POST" action="{% url 'rental_tracker_action' r.booking_id %}" style="display: flex; gap: 6px; margin-bottom: 8px;">
+            {% csrf_token %}
+            <input type="text" name="location" value="{{ r.last_known_location }}" class="mini-input" style="flex: 1;" placeholder="Update GPS location note...">
+            <button type="submit" class="btn-mini">Save Loc</button>
+        </form>
+
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <form method="POST" action="{% url 'rental_tracker_action' r.booking_id %}">
+                {% csrf_token %}<input type="hidden" name="action" value="activate">
+                <button type="submit" class="btn-info">🚗 Dispatch / Active</button>
+            </form>
+            <form method="POST" action="{% url 'rental_tracker_action' r.booking_id %}">
+                {% csrf_token %}<input type="hidden" name="action" value="return">
+                <button type="submit" class="btn-approve">✓ Mark Returned</button>
+            </form>
+            <form method="POST" action="{% url 'rental_tracker_action' r.booking_id %}" onsubmit="return confirm('Activate remote engine lock for {{ r.booking_id }}?')">
+                {% csrf_token %}<input type="hidden" name="action" value="lock">
+                <button type="submit" class="btn-danger">🔒 Lock Engine</button>
+            </form>
+            <form method="POST" action="{% url 'rental_tracker_action' r.booking_id %}">
+                {% csrf_token %}<input type="hidden" name="action" value="alarm">
+                <button type="submit" class="btn-warn">🚨 Alarm</button>
+            </form>
+        </div>
+    </div>
+    {% empty %}
+    <div class="admin-card" style="grid-column: 1 / -1; text-align: center; color: #6b7280;">
+        No vehicle or equipment rental bookings found yet.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

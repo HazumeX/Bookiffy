@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff / Admin Login - Bookiffy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hanalei+Fill&family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #0b132b; color: #ffffff; font-family: 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 16px; }
+        .login-card { background: #1c2541; padding: 32px; border-radius: 14px; width: 100%; max-width: 370px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.35); border: 1px solid #3a506b; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 10px; margin: 6px 0 14px 0; border: 1px solid #3a506b; border-radius: 6px; background: #0b132b; color: #fff; box-sizing: border-box; font-size: 13.5px; }
+        .btn-submit { width: 100%; background: #00bcd4; color: #0b132b; border: none; padding: 11px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 14px; }
+        .btn-submit:hover { background: #5bc0be; }
+        .error-msg { background: rgba(239,68,68,0.15); border: 1px solid #ef4444; color: #fecaca; padding: 8px 10px; border-radius: 6px; font-size: 12.5px; margin-bottom: 14px; }
+        .back-link { display: block; margin-top: 18px; color: #94a3b8; text-decoration: none; font-size: 13px; }
+        .back-link:hover { color: #5bc0be; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div style="font-family: 'Hanalei Fill', cursive; color: #5bc0be; font-size: 26px; letter-spacing: 1px; margin-bottom: 4px;">BOOKIFFY</div>
+        <p style="font-size: 13px; color: #94a3b8; margin-bottom: 16px;">Authorized Staff &amp; Admin Portal</p>
+
+        {% if current_admin %}
+            <div style="background: rgba(0,188,212,0.14); border: 1px solid #00bcd4; border-radius: 8px; padding: 10px; margin-bottom: 16px; font-size: 12.5px; color: #e0f7fa;">
+                Currently signed into Admin Portal as <strong>{{ current_admin.username }}</strong>.
+                <div style="margin-top: 8px;">
+                    <a href="{% url 'admin_dashboard' %}" style="display: inline-block; background: #00bcd4; color: #0b132b; padding: 6px 12px; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 12px;">Continue to Dashboard →</a>
+                </div>
+                <div style="margin-top: 6px; font-size: 11px; color: #94a3b8;">Or sign in below to switch staff account.</div>
+            </div>
+        {% endif %}
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="error-msg">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+            <div style="text-align: left;">
+                <label style="font-size: 12px; color: #cbd5e1;">Staff Username</label>
+                <input type="text" name="username" placeholder="Enter staff username" required>
+            </div>
+            <div style="text-align: left;">
+                <label style="font-size: 12px; color: #cbd5e1;">Password</label>
+                <div style="position: relative;">
+                    <input type="password" name="password" id="passwordField" placeholder="Enter password" style="padding-right: 38px;" required>
+                    <span onclick="togglePwd()" id="eyeIcon" style="position: absolute; right: 12px; top: 15px; cursor: pointer; user-select: none;">👁️</span>
+                </div>
+            </div>
+            <button type="submit" class="btn-submit">SIGN IN TO ADMIN PORTAL</button>
+        </form>
+
+        <p style="font-size: 11.5px; color: #64748b; margin-top: 16px; line-height: 1.5;">
+            Staff accounts are created exclusively by Superusers inside the Admin Portal.
+        </p>
+
+        <a href="{% url 'home' %}" class="back-link">← Back to Bookiffy App</a>
+    </div>
+
+    <script>
+        function togglePwd() {
+            const f = document.getElementById('passwordField');
+            const i = document.getElementById('eyeIcon');
+            if (f.type === 'password') { f.type = 'text'; i.textContent = '🙈'; }
+            else { f.type = 'password'; i.textContent = '👁️'; }
+        }
+    </script>
+</body>
+</html>

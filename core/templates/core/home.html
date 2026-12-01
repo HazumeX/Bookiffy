@@ -1,0 +1,117 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Services - Bookiffy{% endblock %}
+
+{% block content %}
+<h3 style="margin-bottom: 12px; font-weight: 700; color: #111827;">Book Everything, Instantly.</h3>
+
+<!-- Category Filter Pills -->
+<div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; -webkit-overflow-scrolling: touch;">
+    <a href="{% url 'home' %}"
+       style="padding: 6px 13px; background-color: {% if not selected_cat %}#00bcd4{% else %}#e5e7eb{% endif %}; color: {% if not selected_cat %}#ffffff{% else %}#374151{% endif %}; border-radius: 16px; text-decoration: none; font-size: 12px; white-space: nowrap; font-weight: 700;">
+        All
+    </a>
+    {% for cat in categories %}
+        <a href="?category={{ cat.id }}"
+           style="padding: 6px 13px; background-color: {% if selected_cat == cat.id|stringformat:'s' %}#00bcd4{% else %}#e5e7eb{% endif %}; color: {% if selected_cat == cat.id|stringformat:'s' %}#ffffff{% else %}#374151{% endif %}; border-radius: 16px; text-decoration: none; font-size: 12px; white-space: nowrap; font-weight: 700;">
+            {{ cat.name }}
+        </a>
+    {% endfor %}
+</div>
+
+<!-- Live Search Bar -->
+<div style="margin: 10px 0 18px 0;">
+    <div style="position: relative; display: flex; align-items: center;">
+        <span style="position: absolute; left: 12px; font-size: 14px; color: #888; pointer-events: none;">🔍</span>
+        <input
+            type="text"
+            id="serviceSearchInput"
+            value="{{ search_query|default:'' }}"
+            oninput="filterServices()"
+            placeholder="Search services (e.g., Massage, Vios, Hall, Tent)..."
+            style="width: 100%; padding: 10px 36px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 13px; background: #f9fafb; color: #111827; outline: none;"
+        >
+        <button type="button" id="clearSearchBtn" onclick="clearServiceSearch()"
+                style="display: none; position: absolute; right: 10px; background: transparent; border: none; color: #6b7280; font-size: 14px; cursor: pointer; padding: 2px 6px;">✕</button>
+    </div>
+</div>
+
+<!-- Service Cards -->
+{% for service in services %}
+<div class="card-custom"
+     data-search="{{ service.title|lower }} {{ service.category.name|lower }} {{ service.description|default:''|lower }}"
+     style="display: flex; flex-direction: column; overflow: hidden; margin-bottom: 16px; border-radius: 12px; background: #ffffff; border: 1px solid #eef2f6; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+
+    <div style="position: relative; width: 100%;">
+        {% if service.image_url %}
+            <img src="{% static service.image_url %}" alt="{{ service.title }}" style="width: 100%; height: 210px; object-fit: cover; display: block;">
+        {% else %}
+            <img src="{% static 'core/images/vios_2023.jpg' %}" alt="Service Image" style="width: 100%; height: 210px; object-fit: cover; display: block;">
+        {% endif %}
+        <span style="position: absolute; top: 10px; left: 10px; background: rgba(17, 24, 39, 0.72); color: #fff; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 12px;">
+            {{ service.category.name }}
+        </span>
+    </div>
+
+    <div style="padding: 13px; width: 100%;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 8px;">
+            <div>
+                <strong style="font-size: 15px; color: #111827;">{{ service.title }}</strong><br>
+                <span style="font-size: 11px; color: #6b7280;">
+                    {% if service.is_event_venue %}Flat Event Package{% else %}{{ service.duration_minutes }} mins base{% endif %}
+                    · {{ service.max_capacity }} slot{% if service.max_capacity != 1 %}s{% endif %}
+                </span>
+            </div>
+            <div style="text-align: right; white-space: nowrap;">
+                <span style="color: #00838f; font-weight: 800; font-size: 15px;">₱{{ service.price|floatformat:2 }}</span>
+                <div style="font-size: 10px; color: #6b7280;">/ {{ service.billing_unit_label }}</div>
+            </div>
+        </div>
+        <p style="font-size: 12.5px; color: #4b5563; margin-bottom: 12px; line-height: 1.45;">{{ service.description }}</p>
+        <a href="{% url 'service_detail' service.id %}"
+           style="background: #00bcd4; color: #fff; padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 12px; font-weight: 700; display: inline-block; box-shadow: 0 2px 5px rgba(0,188,212,0.3);">
+            Select Service →
+        </a>
+    </div>
+</div>
+{% empty %}
+<p style="color: #888; text-align: center; margin-top: 24px;">No active services available in this category.</p>
+{% endfor %}
+
+<p id="noSearchMatchMsg" style="display: none; color: #6b7280; text-align: center; margin-top: 20px; font-size: 13px;">
+    No matching services found.
+</p>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function filterServices() {
+        const inputEl = document.getElementById('serviceSearchInput');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        const noMatchMsg = document.getElementById('noSearchMatchMsg');
+        if (!inputEl) return;
+
+        const query = inputEl.value.toLowerCase().trim();
+        const cards = document.getElementsByClassName('card-custom');
+        if (clearBtn) clearBtn.style.display = query.length > 0 ? 'block' : 'none';
+
+        let visibleCount = 0;
+        for (let i = 0; i < cards.length; i++) {
+            const text = cards[i].getAttribute('data-search') || '';
+            if (text.includes(query)) {
+                cards[i].style.display = 'flex';
+                visibleCount++;
+            } else {
+                cards[i].style.display = 'none';
+            }
+        }
+        if (noMatchMsg) noMatchMsg.style.display = (cards.length > 0 && visibleCount === 0) ? 'block' : 'none';
+    }
+    function clearServiceSearch() {
+        const inputEl = document.getElementById('serviceSearchInput');
+        if (inputEl) { inputEl.value = ''; filterServices(); inputEl.focus(); }
+    }
+    document.addEventListener('DOMContentLoaded', filterServices);
+</script>
+{% endblock %}

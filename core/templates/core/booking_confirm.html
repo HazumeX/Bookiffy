@@ -1,0 +1,42 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Booking Confirmation - Bookiffy{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 16px 0;">
+    {% if booking %}
+        {% if booking.status == 'Declined' %}
+            <div style="width: 60px; height: 60px; background: #fee2e2; color: #dc2626; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; font-size: 28px; font-weight: bold;">✕</div>
+            <h3 style="margin-bottom: 6px; color: #991b1b;">Slot Unavailable (Declined)</h3>
+            <p style="color: #6b7280; font-size: 13px; margin-bottom: 18px;">{{ booking.decline_reason }}</p>
+        {% elif booking.status == 'Pending' %}
+            <div style="width: 60px; height: 60px; background: #fef3c7; color: #d97706; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; font-size: 28px; font-weight: bold;">⏳</div>
+            <h3 style="margin-bottom: 6px; color: #111827;">Booking Submitted (Pending)</h3>
+            <p style="color: #6b7280; font-size: 13px; margin-bottom: 18px;">Your Pay-at-Venue reservation is pending staff confirmation.</p>
+        {% else %}
+            <div style="width: 60px; height: 60px; background: #e0f7fa; color: #00838f; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; font-size: 28px; font-weight: bold;">✓</div>
+            <h3 style="margin-bottom: 6px; color: #111827;">Booking Confirmed!</h3>
+            <p style="color: #6b7280; font-size: 13px; margin-bottom: 18px;">Your reservation is confirmed and ready. Keep your private Access PIN safe.</p>
+        {% endif %}
+
+        <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; text-align: left; margin-bottom: 16px; background: #fff; font-size: 13px; line-height: 1.7;">
+            <div><strong>Booking ID:</strong> <span style="color: #00838f; font-weight: 700;">{{ booking.booking_id }}</span></div>
+            <div><strong>Private Access PIN:</strong> <code style="background: #f0fdfa; padding: 2px 6px; border-radius: 4px; color: #0f766e; font-weight: 700;">{{ booking.access_pin }}</code></div>
+            <div><strong>Service:</strong> {{ booking.service_item.title }}</div>
+            <div><strong>Customer:</strong> {{ booking.user_name }}</div>
+            <div><strong>Schedule:</strong> {{ booking.booking_date }} at {{ booking.booking_time|time:"g:i A" }}</div>
+            <div><strong>Payment:</strong> {{ booking.payment_method }} ({{ booking.payment_status }})</div>
+            <div><strong>Total:</strong> <span style="color: #00838f; font-weight: 800;">₱{{ booking.total_price|floatformat:2 }}</span></div>
+            <div><strong>Status:</strong> <strong>{{ booking.status }}</strong></div>
+        </div>
+
+        {% if booking.status != 'Declined' %}
+            <a href="{% url 'ticket' booking.booking_id %}" class="btn-primary-custom" style="margin-bottom: 10px;">View Digital QR Ticket</a>
+        {% endif %}
+        <a href="{% url 'my_bookings' %}" class="btn-outline-custom">Go to My Bookings</a>
+    {% else %}
+        <p style="color: #6b7280; font-size: 13.5px; margin-bottom: 16px;">No recent booking found in your session.</p>
+        <a href="{% url 'home' %}" class="btn-primary-custom">Browse Services</a>
+    {% endif %}
+</div>
+{% endblock %}
