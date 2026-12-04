@@ -5,16 +5,25 @@
 {% block admin_content %}
 <div class="admin-card">
     <h4 class="card-title">Create Authorized Staff Account (Superuser Only)</h4>
-    <form method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: center;">
+    <form method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; align-items: end;">
         {% csrf_token %}
         <input type="hidden" name="action" value="create_staff">
-        <input type="text" name="username" placeholder="Staff Username" required class="mini-input">
-        <input type="email" name="email" placeholder="Staff Email" required class="mini-input">
-        <input type="password" name="password" minlength="6" placeholder="Initial Password (min 6)" required class="mini-input">
-        <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; font-weight: 600;">
+        <div class="field-group">
+            <label class="field-label">Staff Username</label>
+            <input type="text" name="username" placeholder="e.g., staff_maria" required class="mini-input">
+        </div>
+        <div class="field-group">
+            <label class="field-label">Staff Email</label>
+            <input type="email" name="email" placeholder="maria@bookiffy.local" required class="mini-input">
+        </div>
+        <div class="field-group">
+            <label class="field-label">Initial Password (min 6 chars)</label>
+            <input type="password" name="password" minlength="6" placeholder="Create password" required class="mini-input">
+        </div>
+        <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; font-weight: 600; height: 32px;">
             <input type="checkbox" name="is_superuser"> Grant Superuser Access
         </label>
-        <button type="submit" class="btn-cyan">Create Staff Account</button>
+        <button type="submit" class="btn-cyan" style="height: 32px;">Create Staff Account</button>
     </form>
 </div>
 

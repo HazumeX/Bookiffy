@@ -30,31 +30,58 @@
     <!-- Collapsible Walk-in Booking Form -->
     <div id="walkinForm" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb;">
         <h4 class="card-title">Create Manual / Walk-in Booking</h4>
-        <form method="POST" action="{% url 'admin_create_booking' %}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+        <form method="POST" action="{% url 'admin_create_booking' %}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; align-items: end;">
             {% csrf_token %}
-            <select name="service_id" required class="mini-input">
-                <option value="" disabled selected>Select Service...</option>
-                {% for s in services %}
-                    <option value="{{ s.id }}">{{ s.title }} (₱{{ s.price|floatformat:0 }})</option>
-                {% endfor %}
-            </select>
-            <input type="text" name="user_name" placeholder="Customer Full Name" required class="mini-input">
-            <input type="text" name="user_phone" placeholder="Phone Number" required class="mini-input">
-            <input type="email" name="user_email" placeholder="Email (optional)" class="mini-input">
-            <input type="date" name="booking_date" value="{{ today_iso }}" required class="mini-input">
-            <input type="time" name="booking_time" value="09:00" required class="mini-input">
-            <select name="payment_method" class="mini-input">
-                <option value="Pay at Venue">Cash / Pay at Venue</option>
-                <option value="GCash">GCash</option>
-                <option value="Maya">Maya</option>
-                <option value="Bank Transfer">Bank Transfer</option>
-            </select>
-            <select name="payment_status" class="mini-input">
-                <option value="Paid">Paid</option>
-                <option value="Unpaid">Unpaid</option>
-            </select>
-            <input type="text" name="customer_address" placeholder="Home Address (if Home Service)" class="mini-input">
-            <button type="submit" class="btn-approve" style="padding: 8px 12px;">Create Confirmed Booking</button>
+            <div class="field-group">
+                <label class="field-label">Service</label>
+                <select name="service_id" required class="mini-input">
+                    <option value="" disabled selected>Select Service...</option>
+                    {% for s in services %}
+                        <option value="{{ s.id }}">{{ s.title }} (₱{{ s.price|floatformat:0 }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field-group">
+                <label class="field-label">Customer Full Name</label>
+                <input type="text" name="user_name" placeholder="e.g., Juan Dela Cruz" required class="mini-input">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Phone Number</label>
+                <input type="text" name="user_phone" placeholder="09XXXXXXXXX" required class="mini-input">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Email (Optional)</label>
+                <input type="email" name="user_email" placeholder="customer@email.com" class="mini-input">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Booking Date</label>
+                <input type="date" name="booking_date" value="{{ today_iso }}" required class="mini-input">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Booking Time</label>
+                <input type="time" name="booking_time" value="09:00" required class="mini-input">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Payment Method</label>
+                <select name="payment_method" class="mini-input">
+                    <option value="Pay at Venue">Cash / Pay at Venue</option>
+                    <option value="GCash">GCash</option>
+                    <option value="Maya">Maya</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label class="field-label">Payment Status</label>
+                <select name="payment_status" class="mini-input">
+                    <option value="Paid">Paid</option>
+                    <option value="Unpaid">Unpaid</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label class="field-label">Home Address (Home Service)</label>
+                <input type="text" name="customer_address" placeholder="Street / Brgy / Landmark" class="mini-input">
+            </div>
+            <button type="submit" class="btn-approve" style="padding: 8px 12px; height: 32px;">Create Confirmed Booking</button>
         </form>
     </div>
 </div>

@@ -8,24 +8,61 @@
     <!-- Add / Edit Service Form -->
     <div class="admin-card" style="margin-bottom: 0;">
         <h4 class="card-title" id="svcFormHeading">Add New Service</h4>
-        <form method="POST" action="{% url 'admin_save_service' %}" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <form method="POST" action="{% url 'admin_save_service' %}" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             {% csrf_token %}
             <input type="hidden" name="service_id" id="svc_id">
-            <input type="text" name="title" id="svc_title" placeholder="Service Title" required class="mini-input">
-            <select name="category_id" id="svc_cat" required class="mini-input">
-                {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
-            </select>
-            <select name="service_type" id="svc_type" required class="mini-input">
-                {% for val, lbl in service_type_choices %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
-            </select>
-            <select name="image_url" id="svc_img" class="mini-input">
-                {% for img in available_images %}<option value="{{ img }}">{{ img }}</option>{% endfor %}
-            </select>
-            <input type="number" step="0.01" min="0" name="price" id="svc_price" placeholder="Price (₱)" required class="mini-input">
-            <input type="number" step="0.01" min="0" name="driver_fee_per_hour" id="svc_dfee" placeholder="Driver Fee/hr (vehicles)" value="0" class="mini-input">
-            <input type="number" min="1" name="max_capacity" id="svc_cap" placeholder="Max Capacity" value="5" required class="mini-input">
-            <input type="number" min="15" name="duration_minutes" id="svc_dur" placeholder="Duration (mins)" value="60" required class="mini-input">
-            <textarea name="description" id="svc_desc" rows="2" placeholder="Service description..." class="mini-input" style="grid-column: span 2;"></textarea>
+
+            <div class="field-group">
+                <label for="svc_title" class="field-label">Service Title</label>
+                <input type="text" name="title" id="svc_title" placeholder="e.g., Hot Stone Massage" required class="mini-input">
+            </div>
+
+            <div class="field-group">
+                <label for="svc_cat" class="field-label">Category</label>
+                <select name="category_id" id="svc_cat" required class="mini-input">
+                    {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label for="svc_type" class="field-label">Service Type (Booking Rules)</label>
+                <select name="service_type" id="svc_type" required class="mini-input">
+                    {% for val, lbl in service_type_choices %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label for="svc_img" class="field-label">Service Image</label>
+                <select name="image_url" id="svc_img" class="mini-input">
+                    {% for img in available_images %}<option value="{{ img }}">{{ img }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label for="svc_price" class="field-label">Base Price (₱ per hr / event)</label>
+                <input type="number" step="0.01" min="0" name="price" id="svc_price" placeholder="e.g., 550.00" required class="mini-input">
+            </div>
+
+            <div class="field-group">
+                <label for="svc_dfee" class="field-label">Driver Fee per Hour (₱ — Vehicle Rentals Only)</label>
+                <input type="number" step="0.01" min="0" name="driver_fee_per_hour" id="svc_dfee" placeholder="0.00" value="0" class="mini-input">
+            </div>
+
+            <div class="field-group">
+                <label for="svc_cap" class="field-label">Max Capacity (Available Slots / Units)</label>
+                <input type="number" min="1" name="max_capacity" id="svc_cap" placeholder="e.g., 5" value="5" required class="mini-input">
+            </div>
+
+            <div class="field-group">
+                <label for="svc_dur" class="field-label">Base Duration (Minutes)</label>
+                <input type="number" min="15" name="duration_minutes" id="svc_dur" placeholder="e.g., 60" value="60" required class="mini-input">
+            </div>
+
+            <div class="field-group" style="grid-column: span 2;">
+                <label for="svc_desc" class="field-label">Service Description</label>
+                <textarea name="description" id="svc_desc" rows="2" placeholder="Describe what is included in this service..." class="mini-input"></textarea>
+            </div>
+
             <div style="grid-column: span 2; display: flex; gap: 8px;">
                 <button type="submit" class="btn-cyan">Save Service</button>
                 <button type="button" onclick="resetServiceForm()" class="btn-export">Reset Form</button>
@@ -36,10 +73,16 @@
     <!-- Add Category -->
     <div class="admin-card" style="margin-bottom: 0;">
         <h4 class="card-title">Categories ({{ categories|length }})</h4>
-        <form method="POST" action="{% url 'admin_save_category' %}" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
+        <form method="POST" action="{% url 'admin_save_category' %}" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
             {% csrf_token %}
-            <input type="text" name="name" placeholder="Category Name" required class="mini-input">
-            <input type="text" name="description" placeholder="Short description" class="mini-input">
+            <div class="field-group">
+                <label for="cat_name" class="field-label">Category Name</label>
+                <input type="text" id="cat_name" name="name" placeholder="e.g., Catering Services" required class="mini-input">
+            </div>
+            <div class="field-group">
+                <label for="cat_desc" class="field-label">Short Description</label>
+                <input type="text" id="cat_desc" name="description" placeholder="Brief summary of this category" class="mini-input">
+            </div>
             <button type="submit" class="btn-cyan">Save Category</button>
         </form>
         {% for c in categories %}
